@@ -1,0 +1,137 @@
+generator client {
+    provider        = "prisma-client-js"
+    previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model User {
+    id        String   @id @default(uuid())
+    email     String   @unique
+    password  String
+    name      String?
+    role      Role     @default(USER)
+    accountType AccountType @default(SAVINGS)
+    country   String
+    countryCode String
+    address   String
+    phone     String
+    status    String
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+    resetToken String?
+    resetTokenExpiresAt DateTime?
+
+    invoices      Invoice[]
+    wallets       Wallet[]
+    cards         Card[]
+    txns          Transaction[]
+    beneficiaries Beneficiary[]
+}
+
+model Invoice {
+    id          String        @id @default(uuid())
+    userId      String
+    amount      Decimal       @db.Decimal(18, 2)
+    currency    String
+    status      InvoiceStatus @default(DRAFT)
+    dueDate     DateTime
+    description String?
+    createdAt   DateTime      @default(now())
+    updatedAt   DateTime      @updatedAt
+
+    user User @relation(fields: [userId], references: [id])
+}
+
+model Wallet {
+    id        String   @id @default(uuid())
+    userId    String
+    currency  String
+    balance   Decimal  @default(0) @db.Decimal(18, 2)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    user User @relation(fields: [userId], references: [id])
+}
+
+model Transaction {
+    id        String    @id @default(uuid())
+    userId    String
+    type      TxnType
+    amount    Decimal   @db.Decimal(18, 2)
+    currency  String
+    status    TxnStatus @default(PENDING)
+    meta      Json?
+    createdAt DateTime  @default(now())
+
+    user User @relation(fields: [userId], references: [id])
+}
+
+model Card {
+    id        String   @id @default(uuid())
+    userId    String
+    last4     String
+    brand     String?
+    limit     Decimal? @db.Decimal(18, 2)
+    active    Boolean  @default(true)
+    createdAt DateTime @default(now())
+
+    user User @relation(fields: [userId], references: [id])
+}
+
+model Beneficiary {
+    id        String   @id @default(uuid())
+    userId    String
+    name      String
+    accountNo String
+    bankCode  String
+    currency  String
+    createdAt DateTime @default(now())
+
+    user User @relation(fields: [userId], references: [id])
+}
+
+enum Role {
+    USER
+    ADMIN
+}
+
+enum TxnType {
+    FUND
+    WITHDRAW
+    TRANSFER
+    PAY_INVOICE
+    FX_CONVERT
+}
+
+enum TxnStatus {
+    PENDING
+    SUCCESS
+    FAILED
+}
+
+enum InvoiceStatus {
+    DRAFT
+    PENDING
+    PAID
+    OVERDUE
+}
+
+// ADD ACCOUNT TYPE
+enum AccountType {
+    SAVINGS
+    CHECKING
+    BUSINESS
+}
+
+// add user status
+enum UserStatus {
+    ACTIVE
+    INACTIVE
+    SUSPENDED
+}
+
+// add all countries
